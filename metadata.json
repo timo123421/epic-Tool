@@ -1,0 +1,5 @@
+{
+  "name": "NexusSaaS Dashboard",
+  "description": "A modern, responsive SaaS dashboard with tabs for Dashboard, Analytics, Users, and Settings.",
+  "requestFramePermissions": []
+}

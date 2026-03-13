@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEGIS V10 SECURE ORCHESTRATOR</title>
+    
+    <!-- Required CDNs -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.9/purify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        aegis: {
+                            bg: '#020617',
+                            panel: '#0f172a',
+                            border: '#1e293b',
+                            accent: '#0ea5e9',
+                            accentGlow: 'rgba(14, 165, 233, 0.5)',
+                            critical: '#ef4444',
+                            high: '#f97316',
+                            medium: '#eab308',
+                            low: '#22c55e',
+                            text: '#cbd5e1',
+                            muted: '#64748b'
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['"Fira Code"', 'Consolas', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom CSS for Hacker Aesthetic -->
+    <style>
+        body { background-color: #020617; color: #cbd5e1; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0ea5e9; }
+        
+        .panel {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .panel:hover {
+            border-color: #0ea5e9;
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.15);
+        }
+        
+        .input-field {
+            background: #020617;
+            border: 1px solid #1e293b;
+            color: #cbd5e1;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        .input-field:focus { border-color: #0ea5e9; }
+        
+        .btn {
+            background: #0f172a;
+            border: 1px solid #0ea5e9;
+            color: #0ea5e9;
+            padding: 0.5rem 1rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn:hover {
+            background: #0ea5e9;
+            color: #020617;
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.5);
+        }
+        .btn-danger { border-color: #ef4444; color: #ef4444; }
+        .btn-danger:hover { background: #ef4444; color: #020617; box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+        
+        .badge { padding: 0.25rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+        .badge-critical { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+        .badge-high { background: rgba(249, 115, 22, 0.2); color: #f97316; border: 1px solid #f97316; }
+        .badge-medium { background: rgba(234, 179, 8, 0.2); color: #eab308; border: 1px solid #eab308; }
+        .badge-low { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid #22c55e; }
+
+        .code-diff-old { color: #ef4444; background: rgba(239, 68, 68, 0.1); text-decoration: line-through; }
+        .code-diff-new { color: #22c55e; background: rgba(34, 197, 94, 0.1); }
+
+        /* Modal Styles */
+        #plugin-modal, #devsecops-modal { display: none; }
+        #plugin-modal.active, #devsecops-modal.active { display: flex; }
+    </style>
+</head>
+<body class="font-mono h-screen flex flex-col overflow-hidden">
+
+    <!-- Login Screen (Hidden for now) -->
+    <div id="login-screen" class="fixed inset-0 bg-aegis-bg z-[100] hidden items-center justify-center p-4">
+        <div class="panel bg-aegis-panel w-full max-w-md p-8 flex flex-col shadow-2xl shadow-aegis-accent/20">
+            <div class="flex items-center justify-center gap-3 mb-8">
+                <div class="w-4 h-4 rounded-full bg-aegis-accent animate-pulse shadow-[0_0_15px_rgba(14,165,233,0.8)]"></div>
+                <h1 class="text-2xl font-bold tracking-widest text-white">AEGIS V10</h1>
+            </div>
+            
+            <div id="login-step-1">
+                <h2 class="text-sm font-bold text-aegis-muted mb-6 text-center border-b border-aegis-border pb-2">AUTHENTICATION REQUIRED</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="login-user" class="block text-xs text-aegis-muted mb-1">Operator ID</label>
+                        <input type="text" id="login-user" class="input-field" placeholder="admin" autocomplete="off">
+                    </div>
+                    <div>
+                        <label for="login-pass" class="block text-xs text-aegis-muted mb-1">Passphrase</label>
+                        <input type="password" id="login-pass" class="input-field" placeholder="••••••••" autocomplete="off">
+                    </div>
+                    <button onclick="handleLogin()" class="btn w-full mt-4">INITIALIZE SESSION</button>
+                </div>
+            </div>
+
+            <div id="login-step-2" class="hidden">
+                <h2 class="text-sm font-bold text-aegis-muted mb-6 text-center border-b border-aegis-border pb-2">MFA VERIFICATION (TOTP)</h2>
+                <div class="space-y-4 flex flex-col items-center">
+                    <p class="text-xs text-aegis-text text-center mb-2">Enter the 6-digit code from your authenticator app.</p>
+                    <input type="text" id="login-mfa" class="input-field text-center tracking-[0.5em] text-lg font-bold" placeholder="000000" maxlength="6" autocomplete="off">
+                    <button onclick="verifyMFA()" class="btn w-full mt-4">VERIFY & ENTER</button>
+                    <button onclick="resetLogin()" class="text-xs text-aegis-muted hover:text-white mt-2">← Back to Login</button>
+                </div>
+            </div>
+
+            <div id="login-error" class="hidden mt-4 p-3 bg-aegis-critical/10 border border-aegis-critical rounded text-xs text-red-300 text-center"></div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-aegis-panel border-b border-aegis-border p-4 flex justify-between items-center z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-aegis-accent animate-pulse shadow-[0_0_10px_rgba(14,165,233,0.8)]"></div>
+            <h1 class="text-xl font-bold tracking-widest text-white">AEGIS V10 <span class="text-aegis-accent">SECURE ORCHESTRATOR</span></h1>
+        </div>
+        <div class="text-xs text-aegis-muted flex gap-4">
+            <span>STATUS: <span class="text-aegis-low">ONLINE</span></span>
+            <span>ENV: <span class="text-aegis-accent">SERVERLESS</span></span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex overflow-hidden">
+        
+        <!-- Left Sidebar: Controls & Modules -->
+        <aside class="w-1/3 max-w-md border-r border-aegis-border bg-aegis-bg p-4 overflow-y-auto flex flex-col gap-6">
+            
+            <!-- 1. Inference Engine Configuration -->
+            <section class="panel p-4">
+                <h2 class="text-sm font-bold text-aegis-accent mb-4 border-b border-aegis-border pb-2">1. INFERENCE ENGINE CONFIG</h2>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-aegis-muted mb-1" for="ai-engine">A.I. Execution Core</label>
+                        <select id="ai-engine" class="input-field">
+                            <option value="google">Gemini 2.5 Pro (Google)</option>
+                            <option value="openai">GPT-4o (OpenAI)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-aegis-muted mb-1" for="ai-token">Authorization Protocol (Bearer Token)</label>
+                        <!-- Secure handling: password type, no autocomplete, no spellcheck -->
+                        <input type="password" id="ai-token" class="input-field" placeholder="sk-..." autocomplete="off" spellcheck="false">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Execution Modules -->
+            <section class="panel p-4">
+                <h2 class="text-sm font-bold text-aegis-accent mb-4 border-b border-aegis-border pb-2">2. EXECUTION MODULES</h2>
+                
+                <!-- Module A: SAST -->
+                <div class="mb-4 border border-aegis-border p-3 rounded bg-aegis-bg">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-white">MODULE A: SAST</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-sast" class="sr-only peer">
+                            <div class="w-9 h-5 bg-aegis-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-aegis-muted after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-aegis-accent peer-checked:after:bg-white"></div>
+                        </label>
+                    </div>
+                    <button onclick="mountDirectory()" class="btn w-full text-xs">📁 Mount Local Directory</button>
+                    <div id="sast-status" class="text-[10px] text-aegis-muted mt-2 break-all">Status: Unmounted</div>
+                </div>
+
+                <!-- Module B: DAST -->
+                <div class="mb-4 border border-aegis-border p-3 rounded bg-aegis-bg">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-white">MODULE B: DAST</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-dast" class="sr-only peer">
+                            <div class="w-9 h-5 bg-aegis-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-aegis-muted after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-aegis-accent peer-checked:after:bg-white"></div>
+                        </label>
+                    </div>
+                    <input type="file" id="dast-file" accept=".xml,.json" class="input-field text-xs" onchange="handleDastUpload(event)">
+                    <div id="dast-status" class="text-[10px] text-aegis-muted mt-2">Status: No telemetry loaded</div>
+                </div>
+
+                <!-- Module C: C2 Agent -->
+                <div class="border border-aegis-border p-3 rounded bg-aegis-bg">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-white">MODULE C: C2 AGENT</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-c2" class="sr-only peer">
+                            <div class="w-9 h-5 bg-aegis-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-aegis-muted after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-aegis-accent peer-checked:after:bg-white"></div>
+                        </label>
+                    </div>
+                    <div class="space-y-2">
+                        <input type="text" id="c2-uri" class="input-field text-xs" placeholder="Target C2 Agent URI">
+                        <input type="password" id="c2-token" class="input-field text-xs" placeholder="Agent Auth Token" autocomplete="off" spellcheck="false">
+                        <input type="text" id="c2-directives" class="input-field text-xs" placeholder="Custom Nmap Directives (e.g., -sV -p-)">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Pentesting Frameworks -->
+            <section class="panel p-4">
+                <h2 class="text-sm font-bold text-aegis-accent mb-4 border-b border-aegis-border pb-2">3. OFFENSIVE FRAMEWORKS</h2>
+                <div class="space-y-3">
+                    <!-- Metasploit -->
+                    <div class="border border-aegis-border p-3 rounded bg-aegis-bg">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-white">Metasploit Framework</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="toggle-msf" class="sr-only peer" disabled>
+                                <div class="w-9 h-5 bg-aegis-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-aegis-muted after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-aegis-accent peer-checked:after:bg-white opacity-50"></div>
+                            </label>
+                        </div>
+                        <button onclick="installFramework('msf')" id="btn-install-msf" class="btn w-full text-[10px] py-1">⬇️ INSTALL METASPLOIT</button>
+                        <div id="status-msf" class="text-[10px] text-aegis-muted mt-2">Status: Not Installed</div>
+                    </div>
+
+                    <!-- Nuclei -->
+                    <div class="border border-aegis-border p-3 rounded bg-aegis-bg">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-white">ProjectDiscovery Nuclei</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="toggle-nuclei" class="sr-only peer" disabled>
+                                <div class="w-9 h-5 bg-aegis-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-aegis-muted after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-aegis-accent peer-checked:after:bg-white opacity-50"></div>
+                            </label>
+                        </div>
+                        <button onclick="installFramework('nuclei')" id="btn-install-nuclei" class="btn w-full text-[10px] py-1">⬇️ INSTALL NUCLEI</button>
+                        <div id="status-nuclei" class="text-[10px] text-aegis-muted mt-2">Status: Not Installed</div>
+                    </div>
+
+                    <!-- SQLMap -->
+                    <div class="border border-aegis-border p-3 rounded bg-aegis-bg">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-white">SQLMap</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="toggle-sqlmap" class="sr-only peer" disabled>
+                                <div class="w-9 h-5 bg-aegis-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-aegis-muted after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-aegis-accent peer-checked:after:bg-white opacity-50"></div>
+                            </label>
+                        </div>
+                        <button onclick="installFramework('sqlmap')" id="btn-install-sqlmap" class="btn w-full text-[10px] py-1">⬇️ INSTALL SQLMAP</button>
+                        <div id="status-sqlmap" class="text-[10px] text-aegis-muted mt-2">Status: Not Installed</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Extensibility Engine -->
+            <section class="panel p-4">
+                <h2 class="text-sm font-bold text-aegis-accent mb-4 border-b border-aegis-border pb-2">4. EXTENSIBILITY ENGINE</h2>
+                <button onclick="openPluginModal()" class="btn w-full text-xs mb-4">🧩 LOAD CUSTOM PLUGIN</button>
+                <div id="dynamic-plugins-container" class="space-y-4">
+                    <!-- Dynamically loaded plugins will appear here -->
+                </div>
+            </section>
+
+            <!-- 5 & 6. Triage & Diagnostics -->
+            <section class="panel p-4 mt-auto">
+                <div class="flex flex-col gap-3">
+                    <button onclick="commenceNeuralAudit()" class="btn w-full bg-aegis-accent/10 hover:bg-aegis-accent hover:text-aegis-bg transition-colors">⚡ COMMENCE NEURAL AUDIT</button>
+                    <button onclick="exportAdvancedPDF()" class="btn w-full text-xs">📥 EXPORT ADVANCED PDF</button>
+                    <button onclick="openDevSecOpsModal()" class="btn w-full text-xs border-aegis-low text-aegis-low hover:bg-aegis-low hover:text-aegis-bg mt-2">🛡️ GENERATE DEVSECOPS ASSETS</button>
+                    <button onclick="openTerminalModal()" class="btn w-full text-xs border-aegis-high text-aegis-high hover:bg-aegis-high hover:text-aegis-bg mt-2">💻 C2 TERMINAL & NETWORK MAP</button>
+                    <button onclick="runSystemDiagnostics()" class="btn btn-danger w-full text-xs mt-2">🛠️ RUN SYSTEM DIAGNOSTICS</button>
+                </div>
+            </section>
+
+        </aside>
+
+        <!-- Right Content: Dashboard & Results -->
+        <section class="flex-1 bg-aegis-bg p-6 overflow-y-auto relative" id="dashboard-container">
+            
+            <!-- Error Console (Hidden by default) -->
+            <div id="error-console" class="hidden mb-6 panel border-aegis-critical bg-aegis-critical/10 p-4">
+                <h3 class="text-aegis-critical font-bold text-sm mb-2 flex items-center gap-2">
+                    <span>⚠️</span> SYSTEM EXCEPTION DETECTED
+                </h3>
+                <pre id="error-message" class="text-xs text-red-300 whitespace-pre-wrap break-words"></pre>
+            </div>
+
+            <!-- Loading Overlay -->
+            <div id="loading-overlay" class="hidden absolute inset-0 bg-aegis-bg/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
+                <div class="w-16 h-16 border-4 border-aegis-border border-t-aegis-accent rounded-full animate-spin mb-4"></div>
+                <div class="text-aegis-accent font-bold tracking-widest animate-pulse">EXECUTING NEURAL AUDIT...</div>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div id="results-dashboard" class="hidden flex-col gap-6">
+                
+                <!-- Top Row: Metrics & Compliance -->
+                <div class="grid grid-cols-3 gap-6">
+                    <!-- Risk Score & Purple Metrics -->
+                    <div class="panel p-4 flex flex-col items-center justify-center text-center relative">
+                        <h3 class="text-xs text-aegis-muted mb-2 uppercase tracking-wider">Overall Risk Score</h3>
+                        <div id="metric-score" class="text-5xl font-bold text-white mb-2">--</div>
+                        <div class="flex gap-2 text-xs mb-4">
+                            <span class="text-aegis-critical">CRIT: <span id="metric-crit">0</span></span>
+                            <span class="text-aegis-high">HIGH: <span id="metric-high">0</span></span>
+                        </div>
+                        
+                        <!-- Purple Team Metrics -->
+                        <div class="w-full border-t border-aegis-border pt-3 grid grid-cols-3 gap-2 text-[10px]">
+                            <div class="flex flex-col">
+                                <span class="text-aegis-muted">MTTD</span>
+                                <span id="metric-mttd" class="text-aegis-accent font-bold">--</span>
+                            </div>
+                            <div class="flex flex-col border-l border-r border-aegis-border px-1">
+                                <span class="text-aegis-muted">MTTR</span>
+                                <span id="metric-mttr" class="text-aegis-low font-bold">--</span>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-aegis-muted">MITRE COV</span>
+                                <span id="metric-mitre-cov" class="text-white font-bold">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart -->
+                    <div class="panel p-4 flex items-center justify-center h-48">
+                        <canvas id="riskChart"></canvas>
+                    </div>
+
+                    <!-- Compliance -->
+                    <div class="panel p-4 overflow-y-auto h-48">
+                        <h3 class="text-xs text-aegis-muted mb-3 uppercase tracking-wider border-b border-aegis-border pb-1">Compliance Status</h3>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-sm">SOC2</span>
+                            <span id="status-soc2" class="badge badge-critical">FAIL</span>
+                        </div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-sm">HIPAA</span>
+                            <span id="status-hipaa" class="badge badge-critical">FAIL</span>
+                        </div>
+                        <div id="compliance-details" class="space-y-2">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Middle Row: Attack Graph -->
+                <div class="panel p-4">
+                    <h3 class="text-xs text-aegis-muted mb-4 uppercase tracking-wider border-b border-aegis-border pb-1">Attack Vector Graph</h3>
+                    <div id="mermaid-container" class="w-full flex justify-center bg-aegis-bg/50 rounded p-4 overflow-x-auto">
+                        <!-- Mermaid SVG injected here -->
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Threat Cards -->
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-4 uppercase tracking-wider flex items-center gap-2">
+                        <span class="w-2 h-2 bg-aegis-accent rounded-full"></span> IDENTIFIED THREATS
+                    </h3>
+                    <div id="threat-cards-container" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                        <!-- Threat cards injected here -->
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Empty State -->
+            <div id="empty-state" class="h-full flex flex-col items-center justify-center text-aegis-muted opacity-50">
+                <svg class="w-24 h-24 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                <p class="text-lg tracking-widest uppercase">System Standby. Awaiting Audit Execution.</p>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Plugin Loader Modal -->
+    <div id="plugin-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 items-center justify-center p-4">
+        <div class="panel bg-aegis-panel w-full max-w-lg p-6 flex flex-col shadow-2xl shadow-aegis-accent/20">
+            <h2 class="text-lg font-bold text-white mb-4 border-b border-aegis-border pb-2">🧩 LOAD CUSTOM PLUGIN</h2>
+            <p class="text-xs text-aegis-muted mb-2">Inject valid JSON schema to dynamically extend orchestrator capabilities.</p>
+            <textarea id="plugin-json-input" class="input-field h-48 mb-4 font-mono text-xs resize-none" placeholder='{
+  "id": "plugin_id",
+  "name": "Name",
+  "route": "/api/scan",
+  "parameters": [
+    { "id": "p1", "label": "Label", "default": "val" }
+  ]
+}'></textarea>
+            <div class="flex justify-end gap-3">
+                <button onclick="closePluginModal()" class="btn border-aegis-muted text-aegis-muted hover:bg-aegis-muted hover:text-white">CANCEL</button>
+                <button onclick="installPlugin()" class="btn">INSTALL PLUGIN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DevSecOps Modal -->
+    <div id="devsecops-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 items-center justify-center p-4">
+        <div class="panel bg-aegis-panel w-full max-w-4xl p-6 flex flex-col shadow-2xl shadow-aegis-low/20 max-h-[90vh]">
+            <h2 class="text-lg font-bold text-white mb-4 border-b border-aegis-border pb-2 flex justify-between items-center">
+                <span>🛡️ GENERATED DEVSECOPS ASSETS</span>
+                <button onclick="closeDevSecOpsModal()" class="text-aegis-muted hover:text-white">✕</button>
+            </h2>
+            <div id="devsecops-loading" class="hidden flex-col items-center justify-center py-12">
+                <div class="w-12 h-12 border-4 border-aegis-border border-t-aegis-low rounded-full animate-spin mb-4"></div>
+                <div class="text-aegis-low font-bold tracking-widest animate-pulse">SYNTHESIZING ASSETS...</div>
+            </div>
+            <div id="devsecops-content" class="flex-1 overflow-y-auto space-y-6 hidden">
+                <!-- Assets injected here -->
+            </div>
+            <div class="flex justify-end gap-3 mt-4 pt-4 border-t border-aegis-border">
+                <button onclick="closeDevSecOpsModal()" class="btn border-aegis-muted text-aegis-muted hover:bg-aegis-muted hover:text-white">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Terminal & Network Map Modal -->
+    <div id="terminal-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-[150] hidden flex-col p-6">
+        <div class="flex justify-between items-center mb-4 border-b border-aegis-border pb-2">
+            <h2 class="text-xl font-bold text-aegis-high flex items-center gap-2">
+                <span class="w-3 h-3 bg-aegis-high rounded-full animate-pulse"></span>
+                TACTICAL C2 INTERFACE & NETWORK TOPOLOGY
+            </h2>
+            <button onclick="closeTerminalModal()" class="text-aegis-muted hover:text-white text-2xl">✕</button>
+        </div>
+        
+        <div class="flex flex-1 gap-6 overflow-hidden">
+            <!-- Left: Network Map & Kill Chain -->
+            <div class="w-1/3 flex flex-col gap-4">
+                <div class="panel p-4 flex-1 flex flex-col">
+                    <h3 class="text-xs font-bold text-aegis-muted mb-2 uppercase tracking-wider">Live Network Topology</h3>
+                    <div id="network-map" class="flex-1 bg-black rounded border border-aegis-border relative overflow-hidden flex items-center justify-center">
+                        <div class="absolute inset-0 bg-[linear-gradient(rgba(14,165,233,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(14,165,233,0.1)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
+                        <!-- Mock Nodes -->
+                        <div class="absolute top-1/4 left-1/4 w-4 h-4 bg-aegis-accent rounded-full shadow-[0_0_10px_#0ea5e9] z-10"></div>
+                        <div class="absolute top-1/2 left-1/2 w-6 h-6 bg-aegis-high rounded-full shadow-[0_0_15px_#f97316] z-10 animate-pulse"></div>
+                        <div class="absolute bottom-1/4 right-1/4 w-4 h-4 bg-aegis-critical rounded-full shadow-[0_0_10px_#ef4444] z-10"></div>
+                        <svg class="absolute inset-0 w-full h-full z-0">
+                            <line x1="25%" y1="25%" x2="50%" y2="50%" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="4" class="animate-[dash_1s_linear_infinite]" />
+                            <line x1="50%" y1="50%" x2="75%" y2="75%" stroke="#f97316" stroke-width="1" stroke-dasharray="4" class="animate-[dash_1s_linear_infinite]" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="panel p-4 h-1/3 overflow-y-auto">
+                    <h3 class="text-xs font-bold text-aegis-muted mb-2 uppercase tracking-wider">Cyber Kill Chain Status</h3>
+                    <ul class="space-y-2 text-[10px]">
+                        <li class="flex justify-between text-aegis-low"><span>1. Reconnaissance</span> <span>[COMPLETE]</span></li>
+                        <li class="flex justify-between text-aegis-low"><span>2. Weaponization</span> <span>[COMPLETE]</span></li>
+                        <li class="flex justify-between text-aegis-low"><span>3. Delivery</span> <span>[COMPLETE]</span></li>
+                        <li class="flex justify-between text-aegis-accent animate-pulse"><span>4. Exploitation</span> <span>[ACTIVE]</span></li>
+                        <li class="flex justify-between text-aegis-muted"><span>5. Installation</span> <span>[PENDING]</span></li>
+                        <li class="flex justify-between text-aegis-muted"><span>6. Command & Control</span> <span>[PENDING]</span></li>
+                        <li class="flex justify-between text-aegis-muted"><span>7. Actions on Objectives</span> <span>[PENDING]</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Right: Interactive Terminal -->
+            <div class="w-2/3 panel p-0 flex flex-col bg-black border-aegis-border">
+                <div class="bg-aegis-panel px-4 py-2 border-b border-aegis-border flex justify-between items-center">
+                    <span class="text-xs font-bold text-aegis-accent">root@target-system:~#</span>
+                    <span class="text-[10px] text-aegis-high animate-pulse">REVERSE SHELL ACTIVE</span>
+                </div>
+                <div id="terminal-output" class="flex-1 p-4 overflow-y-auto font-mono text-xs text-aegis-text whitespace-pre-wrap">
+AEGIS V10 SECURE ORCHESTRATOR - TACTICAL TERMINAL
+Establishing encrypted C2 channel... [OK]
+Bypassing EDR hooks... [OK]
+Reverse shell connection established from 192.168.1.105:4444
+
+root@target-system:~# whoami
+root
+
+root@target-system:~# uname -a
+Linux target-system 5.15.0-88-generic #98-Ubuntu SMP Wed Oct 11 16:50:15 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+
+root@target-system:~# </div>
+                <div class="p-2 border-t border-aegis-border flex items-center bg-aegis-bg">
+                    <span class="text-aegis-accent text-xs mr-2">root@target-system:~#</span>
+                    <input type="text" id="terminal-input" class="flex-1 bg-transparent border-none outline-none text-xs text-white font-mono" placeholder="Enter command..." autocomplete="off" onkeypress="handleTerminalCommand(event)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // --- STATE MANAGEMENT ---
+        const AppState = {
+            sastFiles: [],
+            dastData: null,
+            plugins: [],
+            frameworks: { msf: false, nuclei: false, sqlmap: false },
+            lastAuditResult: null,
+            chartInstance: null,
+            isAuthenticated: true // Set to true to bypass login for now
+        };
+
+        // --- AUTHENTICATION (MOCK) ---
+        // In a real environment, this connects to the backend API (e.g., /api/auth/login)
+        function handleLogin() {
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+            const errEl = document.getElementById('login-error');
+            
+            if (user === 'admin' && pass === 'password123') { // Mock credentials
+                errEl.classList.add('hidden');
+                document.getElementById('login-step-1').classList.add('hidden');
+                document.getElementById('login-step-2').classList.remove('hidden');
+            } else {
+                errEl.textContent = 'Invalid Operator ID or Passphrase.';
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        function verifyMFA() {
+            const code = document.getElementById('login-mfa').value;
+            const errEl = document.getElementById('login-error');
+            
+            if (code.length === 6 && !isNaN(code)) { // Mock MFA validation (accepts any 6 digits)
+                AppState.isAuthenticated = true;
+                document.getElementById('login-screen').classList.add('hidden');
+            } else {
+                errEl.textContent = 'Invalid TOTP Code.';
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        function resetLogin() {
+            document.getElementById('login-step-2').classList.add('hidden');
+            document.getElementById('login-step-1').classList.remove('hidden');
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-mfa').value = '';
+        }
+
+        // --- FRAMEWORK INSTALLATION (MOCK) ---
+        function installFramework(id) {
+            const btn = document.getElementById(`btn-install-${id}`);
+            const status = document.getElementById(`status-${id}`);
+            const toggle = document.getElementById(`toggle-${id}`);
+            const toggleDiv = toggle.nextElementSibling;
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ INSTALLING...';
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            status.textContent = 'Status: Downloading packages...';
+            
+            // Simulate installation delay
+            setTimeout(() => {
+                AppState.frameworks[id] = true;
+                btn.classList.add('hidden');
+                status.textContent = 'Status: Installed & Ready';
+                status.classList.add('text-aegis-low');
+                
+                toggle.disabled = false;
+                toggleDiv.classList.remove('opacity-50');
+                toggle.checked = true;
+            }, 2000);
+        }
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict' });
+        });
+
+        // --- ERROR HANDLING ---
+        function renderError(message) {
+            const consoleEl = document.getElementById('error-console');
+            const msgEl = document.getElementById('error-message');
+            msgEl.textContent = message;
+            consoleEl.classList.remove('hidden');
+            document.getElementById('loading-overlay').classList.add('hidden');
+            console.error("AEGIS Exception:", message);
+        }
+
+        function clearError() {
+            document.getElementById('error-console').classList.add('hidden');
+            document.getElementById('error-message').textContent = '';
+        }
+
+        // --- MODULE A: SAST (File System Access API) ---
+        async function mountDirectory() {
+            clearError();
+            try {
+                if (!window.showDirectoryPicker) {
+                    throw new Error("File System Access API not supported in this browser. Use Chrome/Edge.");
+                }
+                const dirHandle = await window.showDirectoryPicker();
+                AppState.sastFiles = [];
+                
+                async function processDirectory(handle, path) {
+                    for await (const entry of handle.values()) {
+                        if (entry.name === 'node_modules' || entry.name === '.git') continue;
+                        
+                        if (entry.kind === 'directory') {
+                            await processDirectory(entry, path + entry.name + '/');
+                        } else if (entry.kind === 'file') {
+                            if (entry.name.endsWith('.js') || entry.name.endsWith('.py') || entry.name.endsWith('.java')) {
+                                const file = await entry.getFile();
+                                const content = await file.text();
+                                AppState.sastFiles.push({ path: path + entry.name, content: content });
+                            }
+                        }
+                    }
+                }
+                
+                document.getElementById('sast-status').textContent = "Scanning...";
+                await processDirectory(dirHandle, '/');
+                document.getElementById('toggle-sast').checked = true;
+                document.getElementById('sast-status').textContent = `Mounted: ${AppState.sastFiles.length} source files extracted.`;
+                document.getElementById('sast-status').classList.add('text-aegis-low');
+            } catch (err) {
+                if (err.name !== 'AbortError') renderError(`SAST Mount Failed: ${err.message}`);
+                document.getElementById('sast-status').textContent = "Mount aborted/failed.";
+            }
+        }
+
+        // --- MODULE B: DAST ---
+        function handleDastUpload(event) {
+            clearError();
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                AppState.dastData = { name: file.name, content: e.target.result };
+                document.getElementById('toggle-dast').checked = true;
+                document.getElementById('dast-status').textContent = `Loaded: ${file.name} (${(file.size/1024).toFixed(2)} KB)`;
+                document.getElementById('dast-status').classList.add('text-aegis-low');
+            };
+            reader.onerror = () => renderError("DAST Upload Failed: Error reading file.");
+            reader.readAsText(file);
+        }
+
+        // --- EXTENSIBILITY ENGINE ---
+        function openPluginModal() { document.getElementById('plugin-modal').classList.add('active'); }
+        function closePluginModal() { 
+            document.getElementById('plugin-modal').classList.remove('active'); 
+            document.getElementById('plugin-json-input').value = '';
+            clearError();
+        }
+
+        function openDevSecOpsModal() { 
+            document.getElementById('devsecops-modal').classList.add('active'); 
+            generateDevSecOpsAssets();
+        }
+        function closeDevSecOpsModal() { 
+            document.getElementById('devsecops-modal').classList.remove('active'); 
+        }
+
+        function openTerminalModal() {
+            document.getElementById('terminal-modal').classList.remove('hidden');
+            document.getElementById('terminal-modal').classList.add('flex');
+            document.getElementById('terminal-input').focus();
+        }
+        function closeTerminalModal() {
+            document.getElementById('terminal-modal').classList.add('hidden');
+            document.getElementById('terminal-modal').classList.remove('flex');
+        }
+
+        function handleTerminalCommand(event) {
+            if (event.key === 'Enter') {
+                const input = document.getElementById('terminal-input');
+                const output = document.getElementById('terminal-output');
+                const cmd = input.value.trim();
+                
+                if (cmd) {
+                    output.innerHTML += `\nroot@target-system:~# ${DOMPurify.sanitize(cmd)}\n`;
+                    
+                    // Mock responses for red teaming commands
+                    setTimeout(() => {
+                        let response = "";
+                        if (cmd === 'ls -la') response = "drwxr-xr-x 4 root root 4096 Oct 11 16:50 .\ndrwxr-xr-x 20 root root 4096 Oct 11 16:45 ..\n-rw------- 1 root root 3106 Oct 11 16:55 .bash_history\n-rw-r--r-- 1 root root 3106 Oct 11 16:45 .bashrc\n-rwsr-xr-x 1 root root 84216 Oct 11 16:50 payload.elf";
+                        else if (cmd.startsWith('cat ')) response = "[ENCRYPTED DATA STREAM] - Decryption key required.";
+                        else if (cmd === 'netstat -antp') response = "Active Internet connections (servers and established)\nProto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name\ntcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      854/sshd\ntcp        0      0 192.168.1.105:4444      192.168.1.50:58392      ESTABLISHED 1337/payload.elf";
+                        else if (cmd === 'clear') { output.innerHTML = ''; input.value = ''; return; }
+                        else response = `bash: ${DOMPurify.sanitize(cmd.split(' ')[0])}: command not found`;
+                        
+                        output.innerHTML += `<span class="text-aegis-muted">${response}</span>\n`;
+                        output.scrollTop = output.scrollHeight;
+                    }, 500);
+                }
+                input.value = '';
+            }
+        }
+
+        async function generateDevSecOpsAssets() {
+            const engine = document.getElementById('ai-engine').value;
+            const token = document.getElementById('ai-token').value.trim() || window.GEMINI_API_KEY;
+            
+            if (!token) {
+                closeDevSecOpsModal();
+                renderError("Authorization Protocol Failure: Bearer token is required for DevSecOps generation.");
+                return;
+            }
+
+            document.getElementById('devsecops-loading').classList.remove('hidden');
+            document.getElementById('devsecops-loading').classList.add('flex');
+            document.getElementById('devsecops-content').classList.add('hidden');
+            document.getElementById('devsecops-content').innerHTML = '';
+
+            const systemPrompt = `You are AEGIS V10, an elite DevSecOps Engineer. Based on the provided context (source code, vulnerabilities, etc.), generate secure, production-ready DevSecOps assets.
+Return ONLY a raw JSON object matching this exact schema, no markdown blocks, no backticks:
+{
+  "assets": [
+    {
+      "title": "string (e.g., 'Secure Dockerfile', 'GitHub Actions CI/CD')",
+      "language": "string (e.g., 'dockerfile', 'yaml', 'hcl')",
+      "code": "string (the actual code)",
+      "explanation": "string (brief explanation of security features included)"
+    }
+  ]
+}`;
+            const userContext = buildContextPayload();
+
+            try {
+                let jsonResponseStr = "";
+
+                if (engine === 'google') {
+                    jsonResponseStr = await window.callGeminiAPI(systemPrompt, userContext, token);
+                } else if (engine === 'openai') {
+                    const res = await fetch(`https://api.openai.com/v1/chat/completions`, {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                            model: 'gpt-4o',
+                            messages: [
+                                { role: 'system', content: systemPrompt },
+                                { role: 'user', content: userContext }
+                            ],
+                            response_format: { type: "json_object" }
+                        })
+                    });
+
+                    if (!res.ok) {
+                        const errData = await res.json().catch(()=>({}));
+                        throw new Error(`OpenAI API HTTP ${res.status}: ${errData.error?.message || res.statusText}`);
+                    }
+
+                    const data = await res.json();
+                    if (!data.choices || !data.choices[0].message.content) {
+                        throw new Error("Invalid response structure from OpenAI API.");
+                    }
+                    jsonResponseStr = data.choices[0].message.content;
+                }
+
+                jsonResponseStr = jsonResponseStr.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
+                const parsedData = JSON.parse(jsonResponseStr);
+                
+                const container = document.getElementById('devsecops-content');
+                (parsedData.assets || []).forEach(asset => {
+                    const block = document.createElement('div');
+                    block.className = 'border border-aegis-border rounded bg-aegis-bg overflow-hidden';
+                    block.innerHTML = `
+                        <div class="bg-aegis-panel px-4 py-2 border-b border-aegis-border flex justify-between items-center">
+                            <h3 class="text-sm font-bold text-aegis-low">${DOMPurify.sanitize(asset.title)}</h3>
+                            <span class="text-[10px] text-aegis-muted uppercase">${DOMPurify.sanitize(asset.language)}</span>
+                        </div>
+                        <div class="p-4">
+                            <p class="text-xs text-aegis-text mb-3">${DOMPurify.sanitize(asset.explanation)}</p>
+                            <pre class="p-3 bg-black rounded text-xs overflow-x-auto text-aegis-accent"><code>${DOMPurify.sanitize(asset.code)}</code></pre>
+                        </div>
+                    `;
+                    container.appendChild(block);
+                });
+
+                document.getElementById('devsecops-loading').classList.add('hidden');
+                document.getElementById('devsecops-loading').classList.remove('flex');
+                document.getElementById('devsecops-content').classList.remove('hidden');
+
+            } catch (err) {
+                closeDevSecOpsModal();
+                renderError(`DevSecOps Generation Failed: ${err.message}`);
+            }
+        }
+
+        function installPlugin() {
+            clearError();
+            const input = document.getElementById('plugin-json-input').value;
+            try {
+                const plugin = JSON.parse(input);
+                
+                // Schema Validation
+                if (!plugin.id || !plugin.name || !plugin.route || !Array.isArray(plugin.parameters)) {
+                    throw new Error("Invalid Plugin Schema. Required: id, name, route, parameters[]");
+                }
+
+                AppState.plugins.push(plugin);
+                
+                // Generate UI
+                const container = document.getElementById('dynamic-plugins-container');
+                const pluginDiv = document.createElement('div');
+                pluginDiv.className = 'border border-aegis-accent/50 p-3 rounded bg-aegis-bg/50';
+                
+                let html = `
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-aegis-accent">PLUGIN: ${DOMPurify.sanitize(plugin.name)}</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-plugin-${DOMPurify.sanitize(plugin.id)}" class="sr-only peer" checked>
+                            <div class="w-9 h-5 bg-aegis-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-aegis-muted after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-aegis-accent peer-checked:after:bg-white"></div>
+                        </label>
+                    </div>
+                    <div class="space-y-2">
+                `;
+
+                plugin.parameters.forEach(p => {
+                    html += `
+                        <div>
+                            <label class="block text-[10px] text-aegis-muted mb-1">${DOMPurify.sanitize(p.label)}</label>
+                            <input type="text" id="plugin-${DOMPurify.sanitize(plugin.id)}-${DOMPurify.sanitize(p.id)}" class="input-field text-xs" value="${DOMPurify.sanitize(p.default || '')}">
+                        </div>
+                    `;
+                });
+
+                html += `</div><div class="text-[10px] text-aegis-muted mt-2">Route: ${DOMPurify.sanitize(plugin.route)}</div>`;
+                pluginDiv.innerHTML = html;
+                container.appendChild(pluginDiv);
+                
+                closePluginModal();
+            } catch (err) {
+                renderError(`Plugin Installation Failed: ${err.message}`);
+            }
+        }
+
+        // --- THREAT TRIAGE & API INTEGRATION ---
+        function buildSystemPrompt() {
+            return `You are AEGIS V10, an elite Autonomous Cyber Triad Orchestrator (Red, Blue, Purple Team AI). Analyze the provided context and return ONLY a raw JSON object matching this exact schema, no markdown blocks, no backticks:
+{
+  "metrics": { "score": (0-100), "critical": (int), "high": (int), "soc2_status": "PASS|FAIL", "hipaa_status": "PASS|FAIL", "mttd": "string (e.g., '120ms')", "mttr": "string (e.g., '450ms')", "mitre_coverage": "string (e.g., '85%')" },
+  "compliance": [ { "framework": "string", "desc": "string", "pass": boolean } ],
+  "attack_graph": "Mermaid JS graph TD syntax string representing the attack path and defensive response",
+  "findings": [
+    {
+      "severity": "CRITICAL|HIGH|MEDIUM|LOW",
+      "title": "string",
+      "location": "string",
+      "cve": "string",
+      "mitre_attack": "string (e.g., 'T1059.001 - Command and Scripting Interpreter: PowerShell')",
+      "mitre_d3fend": "string (e.g., 'D3-IT - Isolate: Network Security Group Alteration')",
+      "explanation": "string",
+      "code_old": "string (Offensive Payload / Vulnerable Code)",
+      "code_new": "string (Defensive Remediation / IaC Patch)"
+    }
+  ]
+}`;
+        }
+
+        function buildContextPayload() {
+            let context = "=== AUDIT CONTEXT ===\\n";
+            
+            if (document.getElementById('toggle-sast').checked && AppState.sastFiles.length > 0) {
+                context += "\\n[SAST DATA]\\n";
+                // Limit to first 5 files to prevent token overflow in browser
+                AppState.sastFiles.slice(0, 5).forEach(f => {
+                    context += `File: ${f.path}\\nContent:\\n${f.content.substring(0, 1000)}\\n---\\n`;
+                });
+            }
+
+            if (document.getElementById('toggle-dast').checked && AppState.dastData) {
+                context += `\\n[DAST DATA]\\nFile: ${AppState.dastData.name}\\nContent:\\n${AppState.dastData.content.substring(0, 2000)}\\n`;
+            }
+
+            if (document.getElementById('toggle-c2').checked) {
+                context += `\\n[C2 AGENT CONFIG]\\nURI: ${document.getElementById('c2-uri').value}\\nDirectives: ${document.getElementById('c2-directives').value}\\n`;
+            }
+
+            // Inject Framework Status
+            context += `\\n[OFFENSIVE FRAMEWORKS]\\n`;
+            if (AppState.frameworks.msf && document.getElementById('toggle-msf').checked) context += `Metasploit: ARMED\\n`;
+            if (AppState.frameworks.nuclei && document.getElementById('toggle-nuclei').checked) context += `Nuclei: ARMED\\n`;
+            if (AppState.frameworks.sqlmap && document.getElementById('toggle-sqlmap').checked) context += `SQLMap: ARMED\\n`;
+
+            AppState.plugins.forEach(p => {
+                const toggle = document.getElementById(`toggle-plugin-${p.id}`);
+                if (toggle && toggle.checked) {
+                    context += `\\n[PLUGIN: ${p.name}]\\nRoute: ${p.route}\\nParams:\\n`;
+                    p.parameters.forEach(param => {
+                        const val = document.getElementById(`plugin-${p.id}-${param.id}`).value;
+                        context += `${param.label}: ${val}\\n`;
+                    });
+                }
+            });
+
+            if (context === "=== AUDIT CONTEXT ===\\n") {
+                context += "No modules armed. Perform baseline generic security audit, simulating a Red Team attack and Blue Team response.";
+            }
+
+            return context;
+        }
+
+        async function commenceNeuralAudit() {
+            clearError();
+            const engine = document.getElementById('ai-engine').value;
+            const token = document.getElementById('ai-token').value.trim() || window.GEMINI_API_KEY;
+            
+            if (!token) {
+                renderError("Authorization Protocol Failure: Bearer token is required.");
+                return;
+            }
+
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            
+            const systemPrompt = buildSystemPrompt();
+            const userContext = buildContextPayload();
+
+            try {
+                let jsonResponseStr = "";
+
+                if (engine === 'google') {
+                    jsonResponseStr = await window.callGeminiAPI(systemPrompt, userContext, token);
+                } else if (engine === 'openai') {
+                    const res = await fetch(`https://api.openai.com/v1/chat/completions`, {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                            model: 'gpt-4o',
+                            messages: [
+                                { role: 'system', content: systemPrompt },
+                                { role: 'user', content: userContext }
+                            ],
+                            response_format: { type: "json_object" }
+                        })
+                    });
+
+                    if (!res.ok) {
+                        const errData = await res.json().catch(()=>({}));
+                        throw new Error(`OpenAI API HTTP ${res.status}: ${errData.error?.message || res.statusText}`);
+                    }
+
+                    const data = await res.json();
+                    if (!data.choices || !data.choices[0].message.content) {
+                        throw new Error("Invalid response structure from OpenAI API.");
+                    }
+                    jsonResponseStr = data.choices[0].message.content;
+                }
+
+                // Clean potential markdown wrapping if LLM ignores instructions
+                jsonResponseStr = jsonResponseStr.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
+                
+                const parsedData = JSON.parse(jsonResponseStr);
+                renderResults(parsedData);
+
+            } catch (err) {
+                renderError(`Neural Audit Failed: ${err.message}`);
+            } finally {
+                document.getElementById('loading-overlay').classList.add('hidden');
+            }
+        }
+
+        // --- DIAGNOSTICS & FAILSAFE ---
+        function runSystemDiagnostics() {
+            clearError();
+            const payload = {
+                "metrics": { "score": 32, "critical": 1, "high": 1, "soc2_status": "FAIL", "hipaa_status": "FAIL", "mttd": "145ms", "mttr": "850ms", "mitre_coverage": "92%" },
+                "compliance": [{ "framework": "SOC2 CC6.1", "desc": "Logical Access Security", "pass": false }],
+                "attack_graph": "graph TD\\nA[Internet] -->|T1190 - Exploit Public-Facing App| B(Exposed Database)\\nB -->|T1110 - Brute Force| C{DB Access}\\nC -->|T1048 - Exfiltration Over Alternative Protocol| D((Breach))\\nD -.->|D3-IT - Isolate| E[Quarantine Host]",
+                "findings":[
+                    {
+                        "severity": "CRITICAL", "title": "Unauthenticated OS Command Injection", "location": "/api/health - Line 24", "cve": "CWE-78",
+                        "mitre_attack": "T1059.004 - Command and Scripting Interpreter: Unix Shell",
+                        "mitre_d3fend": "D3-EV - Evict: Process Termination",
+                        "explanation": "Unverified input passed to child_process.exec().",
+                        "code_old": "exec('ping ' + targetIP);", "code_new": "spawn('ping',[targetIP]);"
+                    },
+                    {
+                        "severity": "HIGH", "title": "Exposed Database Port", "location": "Nmap: Port 3306", "cve": "CWE-16",
+                        "mitre_attack": "T1190 - Exploit Public-Facing Application",
+                        "mitre_d3fend": "D3-IT - Isolate: Network Traffic Filtering",
+                        "explanation": "MySQL exposed to public subnets.",
+                        "code_old": "0.0.0.0/0 ALLOW", "code_new": "10.0.0.0/8 ALLOW"
+                    }
+                ]
+            };
+            renderResults(payload);
+        }
+
+        // --- RENDERING PIPELINE ---
+        async function renderResults(data) {
+            AppState.lastAuditResult = data;
+            
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('results-dashboard').classList.remove('hidden');
+            document.getElementById('results-dashboard').classList.add('flex');
+
+            // 1. Metrics
+            document.getElementById('metric-score').textContent = DOMPurify.sanitize(data.metrics.score);
+            document.getElementById('metric-score').className = `text-5xl font-bold mb-2 ${data.metrics.score < 50 ? 'text-aegis-critical' : (data.metrics.score < 80 ? 'text-aegis-medium' : 'text-aegis-low')}`;
+            document.getElementById('metric-crit').textContent = DOMPurify.sanitize(data.metrics.critical);
+            document.getElementById('metric-high').textContent = DOMPurify.sanitize(data.metrics.high);
+            
+            // Update new Purple Team metrics if they exist in the DOM (we need to add them)
+            const mttdEl = document.getElementById('metric-mttd');
+            if(mttdEl && data.metrics.mttd) mttdEl.textContent = DOMPurify.sanitize(data.metrics.mttd);
+            const mttrEl = document.getElementById('metric-mttr');
+            if(mttrEl && data.metrics.mttr) mttrEl.textContent = DOMPurify.sanitize(data.metrics.mttr);
+            const mitreCovEl = document.getElementById('metric-mitre-cov');
+            if(mitreCovEl && data.metrics.mitre_coverage) mitreCovEl.textContent = DOMPurify.sanitize(data.metrics.mitre_coverage);
+
+            // 2. Compliance
+            const soc2 = document.getElementById('status-soc2');
+            soc2.textContent = data.metrics.soc2_status;
+            soc2.className = `badge ${data.metrics.soc2_status === 'PASS' ? 'badge-low' : 'badge-critical'}`;
+            
+            const hipaa = document.getElementById('status-hipaa');
+            hipaa.textContent = data.metrics.hipaa_status;
+            hipaa.className = `badge ${data.metrics.hipaa_status === 'PASS' ? 'badge-low' : 'badge-critical'}`;
+
+            const compContainer = document.getElementById('compliance-details');
+            compContainer.innerHTML = '';
+            (data.compliance || []).forEach(c => {
+                compContainer.innerHTML += `
+                    <div class="text-[10px] flex items-start gap-2 bg-aegis-bg p-2 rounded border border-aegis-border">
+                        <span class="${c.pass ? 'text-aegis-low' : 'text-aegis-critical'}">${c.pass ? '✓' : '✗'}</span>
+                        <div>
+                            <strong class="text-white">${DOMPurify.sanitize(c.framework)}</strong><br>
+                            <span class="text-aegis-muted">${DOMPurify.sanitize(c.desc)}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // 3. Chart.js
+            if (AppState.chartInstance) AppState.chartInstance.destroy();
+            const ctx = document.getElementById('riskChart').getContext('2d');
+            
+            let medCount = 0, lowCount = 0;
+            (data.findings || []).forEach(f => {
+                if(f.severity === 'MEDIUM') medCount++;
+                if(f.severity === 'LOW') lowCount++;
+            });
+
+            AppState.chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low'],
+                    datasets: [{
+                        data: [data.metrics.critical, data.metrics.high, medCount, lowCount],
+                        backgroundColor: ['#ef4444', '#f97316', '#eab308', '#22c55e'],
+                        borderColor: '#0f172a',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#cbd5e1', font: { family: '"Fira Code", monospace', size: 10 } } }
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            // 4. Mermaid Attack Graph
+            const mermaidContainer = document.getElementById('mermaid-container');
+            try {
+                mermaidContainer.innerHTML = '';
+                const { svg } = await mermaid.render('attackGraph', data.attack_graph);
+                // Allow SVG tags through DOMPurify
+                mermaidContainer.innerHTML = DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true } });
+            } catch (err) {
+                mermaidContainer.innerHTML = `<span class="text-aegis-critical text-xs">Graph Render Error: ${DOMPurify.sanitize(err.message)}</span>`;
+            }
+
+            // 5. Threat Cards
+            const cardsContainer = document.getElementById('threat-cards-container');
+            cardsContainer.innerHTML = '';
+            
+            (data.findings || []).forEach((f, index) => {
+                const badgeClass = `badge-${f.severity.toLowerCase()}`;
+                
+                const card = document.createElement('div');
+                card.className = 'panel p-4 flex flex-col gap-3';
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <span class="badge ${badgeClass}">${DOMPurify.sanitize(f.severity)}</span>
+                        <span class="text-xs text-aegis-muted border border-aegis-border px-2 py-1 rounded bg-aegis-bg">${DOMPurify.sanitize(f.cve)}</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-white">${DOMPurify.sanitize(f.title)}</h4>
+                    <div class="text-xs text-aegis-accent flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        ${DOMPurify.sanitize(f.location)}
+                    </div>
+                    <p class="text-xs text-aegis-text leading-relaxed">${DOMPurify.sanitize(f.explanation)}</p>
+                    
+                    <div class="flex flex-col gap-1 mt-1">
+                        ${f.mitre_attack ? `<div class="text-[10px] text-aegis-critical border border-aegis-critical/30 bg-aegis-critical/10 px-2 py-1 rounded">🔴 ATT&CK: ${DOMPurify.sanitize(f.mitre_attack)}</div>` : ''}
+                        ${f.mitre_d3fend ? `<div class="text-[10px] text-aegis-accent border border-aegis-accent/30 bg-aegis-accent/10 px-2 py-1 rounded">🔵 D3FEND: ${DOMPurify.sanitize(f.mitre_d3fend)}</div>` : ''}
+                    </div>
+
+                    <div class="mt-2 grid grid-cols-1 gap-2">
+                        <div class="bg-aegis-bg border border-aegis-border rounded overflow-hidden">
+                            <div class="bg-aegis-border/50 px-2 py-1 text-[10px] text-aegis-muted font-bold">VULNERABLE LOGIC</div>
+                            <pre class="p-2 text-[10px] code-diff-old overflow-x-auto"><code>${DOMPurify.sanitize(f.code_old)}</code></pre>
+                        </div>
+                        <div class="bg-aegis-bg border border-aegis-border rounded overflow-hidden">
+                            <div class="bg-aegis-border/50 px-2 py-1 text-[10px] text-aegis-muted font-bold">SECURE PATCH</div>
+                            <pre class="p-2 text-[10px] code-diff-new overflow-x-auto"><code>${DOMPurify.sanitize(f.code_new)}</code></pre>
+                        </div>
+                    </div>
+                `;
+                cardsContainer.appendChild(card);
+            });
+        }
+
+        // --- PDF EXPORT ---
+        function exportAdvancedPDF() {
+            if (!AppState.lastAuditResult) {
+                renderError("Cannot export PDF: No audit data available.");
+                return;
+            }
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                const data = AppState.lastAuditResult;
+                
+                // Colors & Fonts
+                doc.setFillColor(2, 6, 23); // bg-slate-950
+                doc.rect(0, 0, 210, 297, 'F');
+                
+                doc.setTextColor(14, 165, 233); // accent
+                doc.setFont("courier", "bold");
+                doc.setFontSize(22);
+                doc.text("AEGIS V10 EXECUTIVE REPORT", 20, 30);
+                
+                doc.setTextColor(203, 213, 225); // text
+                doc.setFontSize(10);
+                doc.text(`Generated: ${new Date().toISOString()}`, 20, 40);
+                
+                doc.setDrawColor(30, 41, 59); // border
+                doc.line(20, 45, 190, 45);
+
+                // Metrics
+                doc.setFontSize(14);
+                doc.setTextColor(255, 255, 255);
+                doc.text("1. SECURITY POSTURE METRICS", 20, 60);
+                
+                doc.setFontSize(12);
+                doc.setTextColor(203, 213, 225);
+                doc.text(`Overall Score: ${data.metrics.score}/100`, 30, 70);
+                doc.text(`Critical Threats: ${data.metrics.critical}`, 30, 80);
+                doc.text(`High Threats: ${data.metrics.high}`, 30, 90);
+                doc.text(`SOC2 Status: ${data.metrics.soc2_status}`, 30, 100);
+                doc.text(`HIPAA Status: ${data.metrics.hipaa_status}`, 30, 110);
+
+                // Findings
+                doc.setFontSize(14);
+                doc.setTextColor(255, 255, 255);
+                doc.text("2. CRITICAL FINDINGS & REMEDIATION", 20, 130);
+
+                let yPos = 140;
+                data.findings.forEach((f, i) => {
+                    if (yPos > 250) {
+                        doc.addPage();
+                        doc.setFillColor(2, 6, 23);
+                        doc.rect(0, 0, 210, 297, 'F');
+                        yPos = 30;
+                    }
+                    
+                    doc.setFontSize(11);
+                    doc.setTextColor(239, 68, 68); // Red for severity
+                    doc.text(`[${f.severity}] ${f.title}`, 20, yPos);
+                    yPos += 7;
+                    
+                    doc.setFontSize(9);
+                    doc.setTextColor(100, 116, 139);
+                    doc.text(`Location: ${f.location} | CVE: ${f.cve}`, 25, yPos);
+                    yPos += 7;
+                    
+                    doc.setTextColor(203, 213, 225);
+                    const splitExplanation = doc.splitTextToSize(`Explanation: ${f.explanation}`, 160);
+                    doc.text(splitExplanation, 25, yPos);
+                    yPos += (splitExplanation.length * 5) + 5;
+                    
+                    doc.setTextColor(239, 68, 68);
+                    const splitOld = doc.splitTextToSize(`- ${f.code_old}`, 160);
+                    doc.text(splitOld, 25, yPos);
+                    yPos += (splitOld.length * 5) + 2;
+
+                    doc.setTextColor(34, 197, 94);
+                    const splitNew = doc.splitTextToSize(`+ ${f.code_new}`, 160);
+                    doc.text(splitNew, 25, yPos);
+                    yPos += (splitNew.length * 5) + 10;
+                });
+
+                doc.save("AEGIS_V10_Audit_Report.pdf");
+            } catch (err) {
+                renderError(`PDF Export Failed: ${err.message}`);
+            }
+        }
+    </script>
+    <app-root></app-root>
+</body>
+</html>
